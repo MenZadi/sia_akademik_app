@@ -12,7 +12,11 @@ final scheduleRepositoryProvider = Provider<ScheduleRepository>((ref) {
 });
 
 final todayScheduleProvider = FutureProvider<TodaySchedule>((ref) {
-  return ref.watch(scheduleRepositoryProvider).getTodaySchedule();
+  final teacherId = ref.watch(authControllerProvider.select((u) => u?.id));
+  if (teacherId == null) {
+    return TodaySchedule(serverTime: DateTime.now(), sessions: const []);
+  }
+  return ref.watch(scheduleRepositoryProvider).getTodaySchedule(teacherId);
 });
 
 final clockProvider = StreamProvider<DateTime>((ref) async* {

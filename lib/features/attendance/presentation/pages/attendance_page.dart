@@ -57,14 +57,17 @@ class _AttendanceViewState extends ConsumerState<_AttendanceView> {
 
   Map<String, AttendanceRecord> _initialRecords() => {
     for (final s in widget.sheet.students)
-      s.id: AttendanceRecord(studentId: s.id), // default: Hadir
+      s.id: widget.sheet.existing[s.id] ?? AttendanceRecord(studentId: s.id),
   };
 
-  bool get _dirty => _records.values.any(
-        (r) =>
-    r.status != AttendanceStatus.present ||
-        (r.note != null && r.note!.isNotEmpty),
-  );
+  late final Map<String, AttendanceRecord> _baseline = _initialRecords();
+  bool get _isEditing => widget.sheet.existing.isNotEmpty;
+
+  bool get _dirty => _records.entries.any((e) {
+    final b = _baseline[e.key]!;
+    return e.value.status != b.status ||
+        (e.value.note ?? '') != (b.note ?? '');
+  });
 
   Map<AttendanceStatus, int> get _counts {
     final m = {for (final s in AttendanceStatus.values) s: 0};
@@ -85,7 +88,10 @@ class _AttendanceViewState extends ConsumerState<_AttendanceView> {
     }
   }
 
-  void _resetAll() => setState(() => _records = _initialRecords());
+  void _resetAll() => setState(() => _records = {
+    for (final s in widget.sheet.students)
+      s.id: AttendanceRecord(studentId: s.id),
+  });
 
   /// Keluar halaman tanpa memicu konfirmasi "buang perubahan".
   void _leave() {
@@ -168,7 +174,7 @@ class _AttendanceViewState extends ConsumerState<_AttendanceView> {
     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
     onPressed: _save,
     icon: const Icon(Icons.send_outlined),
-    label: const Text('Simpan & Kirim WA'),
+    label: Text(_isEditing ? 'Simpan perubahan' : 'Simpan & Kirim WA'),
   );
 
   @override

@@ -19,11 +19,16 @@ class AttendanceSheet {
     required this.className,
     required this.subjectName,
     required this.students,
+    this.existing = const {},
   });
   final String sessionId;
   final String className;
   final String subjectName;
   final List<Student> students;
+
+  /// Absensi yang sudah tersimpan untuk sesi ini hari ini (kunci = studentId).
+  /// Kosong = belum pernah diabsen.
+  final Map<String, AttendanceRecord> existing;
 
   factory AttendanceSheet.fromJson(Map<String, dynamic> json) =>
       AttendanceSheet(

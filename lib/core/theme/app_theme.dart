@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class AppTheme {
   static ThemeData light() => _build(Brightness.light);
@@ -33,6 +34,8 @@ class AppTheme {
           borderSide: BorderSide(color: scheme.outlineVariant),
         ),
       ),
+      visualDensity:
+      kIsWeb ? VisualDensity.compact : VisualDensity.standard,
     );
   }
 }

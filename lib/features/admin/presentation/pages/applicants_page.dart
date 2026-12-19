@@ -8,6 +8,8 @@ import 'package:sia_akademik/features/admin/domain/applicant_models.dart';
 import 'package:sia_akademik/features/admin/presentation/providers/applicant_providers.dart';
 import 'package:sia_akademik/shared/models/enums.dart';
 import 'package:sia_akademik/shared/widgets/state_views.dart';
+import 'package:sia_akademik/features/admin/presentation/providers/schedule_admin_providers.dart';
+import 'package:sia_akademik/shared/widgets/adaptive_grid.dart';
 
 String _date(DateTime t) => DateFormat('d MMM y, HH:mm', 'id_ID').format(t);
 
@@ -37,6 +39,7 @@ Future<void> _approve(
   try {
     await ref.read(applicantRepositoryProvider).approve(a.id);
     ref.invalidate(applicantsProvider);
+    ref.invalidate(scheduleOptionsProvider);
     messenger.showSnackBar(
         SnackBar(content: Text('Akun ${displayNameOf(a.name)} disetujui.')));
   } catch (_) {
@@ -83,7 +86,7 @@ class ApplicantsPage extends ConsumerWidget {
       return SingleChildScrollView(
         padding: EdgeInsets.all(pad),
         child: MaxWidthBox(
-          maxWidth: 900,
+          maxWidth: 1400,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -135,16 +138,15 @@ class ApplicantsPage extends ConsumerWidget {
                       title: 'Tidak ada akun ${_tabLabel(tab).toLowerCase()}',
                     );
                   }
-                  return Column(
+                  return AdaptiveGrid(
+                    spacing: 8,
+                    minColumnWidth: 480,
                     children: [
                       for (final a in shown)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _ApplicantCard(
-                            applicant: a,
-                            onApprove: () => _approve(context, ref, a),
-                            onReject: () => _reject(context, ref, a),
-                          ),
+                        _ApplicantCard(
+                          applicant: a,
+                          onApprove: () => _approve(context, ref, a),
+                          onReject: () => _reject(context, ref, a),
                         ),
                     ],
                   );

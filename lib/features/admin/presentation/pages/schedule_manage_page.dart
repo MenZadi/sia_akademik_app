@@ -7,6 +7,7 @@ import 'package:sia_akademik/features/admin/presentation/providers/schedule_admi
 import 'package:sia_akademik/features/auth/presentation/widgets/auth_scaffold.dart'
     show AuthErrorBanner;
 import 'package:sia_akademik/shared/widgets/state_views.dart';
+import 'package:sia_akademik/shared/widgets/adaptive_grid.dart';
 
 Future<void> _openForm(
     BuildContext context,
@@ -115,7 +116,7 @@ class ScheduleManagePage extends ConsumerWidget {
       return SingleChildScrollView(
         padding: EdgeInsets.all(pad),
         child: MaxWidthBox(
-          maxWidth: 1000,
+          maxWidth: 1400,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -210,15 +211,18 @@ class ScheduleManagePage extends ConsumerWidget {
                           style: tt.labelLarge
                               ?.copyWith(color: cs.onSurfaceVariant)),
                       const SizedBox(height: 8),
-                      for (final s in list)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _SlotCard(
-                            slot: s,
-                            onEdit: () => _openForm(context, ref, initial: s),
-                            onDelete: () => _confirmDelete(context, ref, s),
-                          ),
-                        ),
+                      AdaptiveGrid(
+                        spacing: 8,
+                        children: [
+                          for (final s in list)
+                            _SlotCard(
+                              slot: s,
+                              onEdit: () =>
+                                  _openForm(context, ref, initial: s),
+                              onDelete: () => _confirmDelete(context, ref, s),
+                            ),
+                        ],
+                      ),
                     ],
                   );
                 },

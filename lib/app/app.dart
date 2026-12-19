@@ -14,6 +14,16 @@ class App extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       routerConfig: ref.watch(appRouterProvider),
+      builder: (context, child) {
+        // Layar lebar (desktop/web): teks sedikit lebih kecil.
+        final wide = MediaQuery.sizeOf(context).width >= 1024;
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(wide ? 0.88 : 1.0),
+          ),
+          child: child!,
+        );
+      },
     );
   }
 }

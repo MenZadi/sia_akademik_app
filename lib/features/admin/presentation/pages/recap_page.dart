@@ -617,6 +617,10 @@ class _ClassTable extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(minWidth: c.maxWidth),
           child: DataTable(
+            headingRowHeight: 44,
+            dataRowMinHeight: 44,
+            dataRowMaxHeight: 48,
+            columnSpacing: 24,
             columns: [
               const DataColumn(label: Text('Siswa')),
               for (final s in AttendanceStatus.values)

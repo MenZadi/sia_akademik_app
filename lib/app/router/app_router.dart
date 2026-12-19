@@ -14,9 +14,14 @@ import 'package:sia_akademik/features/auth/presentation/providers/auth_providers
 import 'package:sia_akademik/features/home/presentation/pages/home_page.dart';
 import 'package:sia_akademik/shared/models/enums.dart';
 import 'package:sia_akademik/shared/widgets/app_scaffold_shell.dart';
-import 'package:sia_akademik/shared/widgets/placeholder_page.dart';
 import 'package:sia_akademik/features/admin/presentation/pages/schedule_manage_page.dart';
 import 'package:sia_akademik/features/admin/presentation/pages/applicants_page.dart';
+import 'package:sia_akademik/features/classes/presentation/pages/classes_page.dart';
+import 'package:sia_akademik/features/history/presentation/pages/history_page.dart';
+import 'package:sia_akademik/features/admin/presentation/pages/admin_attendance_edit_page.dart';
+import 'package:sia_akademik/features/admin/presentation/pages/change_requests_page.dart';
+import 'package:sia_akademik/features/admin/presentation/pages/master_data_page.dart';
+import 'package:sia_akademik/features/admin/presentation/pages/dashboard_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -37,7 +42,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return loc == '/pending-approval' ? null : '/pending-approval';
       }
 
-      final home = user.isAdmin ? '/admin/recap' : '/home';
+      final home = user.isAdmin ? '/admin/dashboard' : '/home';
       if (onAuthPage || loc == '/pending-approval') return home;
 
       final inAdmin = loc.startsWith('/admin');
@@ -61,16 +66,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             GoRoute(path: '/home', builder: (c, s) => const HomePage()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/classes',
-              builder: (c, s) => const PlaceholderPage('Kelas'),
-            ),
+            GoRoute(path: '/classes', builder: (c, s) => const ClassesPage()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/history',
-              builder: (c, s) => const PlaceholderPage('Riwayat'),
-            ),
+            GoRoute(path: '/history', builder: (c, s) => const HistoryPage()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/profile', builder: (c, s) => const ProfilePage()),
@@ -83,11 +82,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             AttendancePage(sessionId: state.pathParameters['sessionId']!),
       ),
 
-      GoRoute(path: '/admin', redirect: (c, s) => '/admin/recap'),
+      GoRoute(path: '/admin', redirect: (c, s) => '/admin/dashboard'),
       ShellRoute(
         builder: (context, state, child) =>
             AdminShell(location: state.matchedLocation, child: child),
         routes: [
+          GoRoute(
+            path: '/admin/dashboard',
+            builder: (c, s) => const DashboardPage(),
+          ),
           GoRoute(path: '/admin/recap', builder: (c, s) => const RecapPage()),
           GoRoute(path: '/admin/wa-logs', builder: (c, s) => const WaLogPage()),
           GoRoute(path: '/admin/schedule', builder: (c, s) => const ScheduleManagePage()),
@@ -95,7 +98,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/admin/applicants',
             builder: (c, s) => const ApplicantsPage(),
           ),
+          GoRoute(
+            path: '/admin/change-requests',
+            builder: (c, s) => const ChangeRequestsPage(),
+          ),
+          GoRoute(
+            path: '/admin/master',
+            builder: (c, s) => const MasterDataPage(),
+          ),
         ],
+      ),
+      GoRoute(
+        path: '/admin/change-requests/:requestId/edit',
+        builder: (c, s) => AdminAttendanceEditPage(
+            requestId: s.pathParameters['requestId']!),
       ),
     ],
   );

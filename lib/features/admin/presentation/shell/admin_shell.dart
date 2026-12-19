@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sia_akademik/core/responsive/breakpoints.dart';
 import 'package:sia_akademik/core/utils/text_utils.dart';
 import 'package:sia_akademik/features/admin/presentation/providers/applicant_providers.dart';
+import 'package:sia_akademik/features/admin/presentation/providers/change_request_providers.dart';
 import 'package:sia_akademik/features/auth/domain/auth_models.dart';
 import 'package:sia_akademik/features/auth/presentation/providers/auth_providers.dart';
 import 'package:sia_akademik/features/auth/presentation/widgets/auth_scaffold.dart'
@@ -18,22 +19,30 @@ class _NavItem {
 }
 
 const _items = [
+  _NavItem('Dashboard', Icons.dashboard_outlined, Icons.dashboard,
+      '/admin/dashboard'),
   _NavItem('Rekap Absensi', Icons.table_chart_outlined, Icons.table_chart,
       '/admin/recap'),
   _NavItem('Jadwal Mengajar', Icons.event_note_outlined, Icons.event_note,
       '/admin/schedule'),
   _NavItem('Persetujuan Akun', Icons.how_to_reg_outlined, Icons.how_to_reg,
       '/admin/applicants'),
+  _NavItem('Permintaan Perubahan', Icons.edit_note_outlined, Icons.edit_note,
+      '/admin/change-requests'),
   _NavItem('Log WhatsApp', Icons.chat_outlined, Icons.chat, '/admin/wa-logs'),
+  _NavItem('Data Master', Icons.dataset_outlined, Icons.dataset,
+      '/admin/master'),
 ];
 
-const _applicantsIndex = 2;
+const _applicantsIndex = 3;
+const _changesIndex = 4;
 
-/// Ikon menu; menu Persetujuan diberi badge jumlah yang menunggu.
-Widget _navIcon(int i, bool selected, int pending) {
+/// Ikon menu; menu tertentu diberi badge jumlah yang menunggu.
+Widget _navIcon(int i, bool selected, Map<int, int> badges) {
   final icon = Icon(selected ? _items[i].selectedIcon : _items[i].icon);
-  if (i != _applicantsIndex || pending == 0) return icon;
-  return Badge(label: Text('$pending'), child: icon);
+  final count = badges[i] ?? 0;
+  if (count == 0) return icon;
+  return Badge(label: Text('$count'), child: icon);
 }
 
 class AdminShell extends ConsumerWidget {
@@ -72,7 +81,10 @@ class AdminShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider);
-    final pending = ref.watch(pendingCountProvider);
+    final badges = <int, int>{
+      _applicantsIndex: ref.watch(pendingCountProvider),
+      _changesIndex: ref.watch(pendingChangeCountProvider),
+    };
     final title = _items[_index].label;
 
     return LayoutBuilder(builder: (context, c) {
@@ -86,7 +98,7 @@ class AdminShell extends ConsumerWidget {
               child: _Sidebar(
                 selected: _index,
                 user: user,
-                pending: pending,
+                badges: badges,
                 onSelect: (i) {
                   Navigator.of(context).pop(); // tutup drawer
                   _go(context, i);
@@ -110,8 +122,8 @@ class AdminShell extends ConsumerWidget {
                 destinations: [
                   for (var i = 0; i < _items.length; i++)
                     NavigationRailDestination(
-                      icon: _navIcon(i, false, pending),
-                      selectedIcon: _navIcon(i, true, pending),
+                      icon: _navIcon(i, false, badges),
+                      selectedIcon: _navIcon(i, true, badges),
                       label: Text(_items[i].label),
                     ),
                 ],
@@ -150,7 +162,7 @@ class AdminShell extends ConsumerWidget {
               child: _Sidebar(
                 selected: _index,
                 user: user,
-                pending: pending,
+                badges: badges,
                 onSelect: (i) => _go(context, i),
                 onLogout: () => _logout(context, ref),
               ),
@@ -193,13 +205,13 @@ class _Sidebar extends StatelessWidget {
   const _Sidebar({
     required this.selected,
     required this.user,
-    required this.pending,
+    required this.badges,
     required this.onSelect,
     required this.onLogout,
   });
   final int selected;
   final AppUser? user;
-  final int pending;
+  final Map<int, int> badges;
   final void Function(int) onSelect;
   final VoidCallback onLogout;
 
@@ -221,7 +233,7 @@ class _Sidebar extends StatelessWidget {
               selectedColor: cs.onSecondaryContainer,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8)),
-              leading: _navIcon(i, i == selected, pending),
+              leading: _navIcon(i, i == selected, badges),
               title: Text(_items[i].label),
               onTap: () => onSelect(i),
             ),
