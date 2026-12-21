@@ -15,6 +15,7 @@ import 'package:sia_akademik/features/admin/presentation/providers/dashboard_pro
 import 'package:sia_akademik/features/auth/presentation/providers/auth_providers.dart';
 import 'package:sia_akademik/shared/models/enums.dart';
 import 'package:sia_akademik/shared/widgets/state_views.dart';
+import 'package:sia_akademik/shared/widgets/interactive.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});

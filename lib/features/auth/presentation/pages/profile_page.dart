@@ -6,6 +6,9 @@ import 'package:sia_akademik/core/responsive/responsive_builder.dart';
 import 'package:sia_akademik/core/utils/text_utils.dart';
 import 'package:sia_akademik/features/auth/domain/auth_models.dart';
 import 'package:sia_akademik/features/auth/presentation/providers/auth_providers.dart';
+import 'package:sia_akademik/features/classes/presentation/providers/class_providers.dart';
+import 'package:sia_akademik/features/history/presentation/providers/history_providers.dart';
+import 'package:sia_akademik/shared/widgets/page_header.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -43,44 +46,46 @@ class ProfilePage extends ConsumerWidget {
           final wide = c.maxWidth >= Breakpoints.expanded;
           final pad = c.maxWidth < Breakpoints.medium ? 16.0 : 24.0;
 
-          final header = _ProfileHeader(user: user);
-          final details = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _InfoCard(user: user),
-              if (user.nip != null)
-                _InfoRow(
-                  icon: Icons.numbers,
-                  label: 'NIP',
-                  value: user.nip!,
-                  copyable: true,
-                ),
-              const SizedBox(height: 16),
-              const _AppCard(),
-              const SizedBox(height: 16),
-              _LogoutButton(onPressed: () => _logout(context, ref)),
-            ],
+          final identity = _IdentityCard(user: user);
+          final account = _AccountCard(
+            user: user,
+            onLogout: () => _logout(context, ref),
           );
 
           return SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(pad, 16, pad, 24),
             child: MaxWidthBox(
-              maxWidth: wide ? 1000 : 560,
-              child: wide
-                  ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 4, child: header),
-                  const SizedBox(width: 24),
-                  Expanded(flex: 5, child: details),
-                ],
-              )
-                  : Column(
+              maxWidth: wide ? 1100 : 640,
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  header,
-                  const SizedBox(height: 16),
-                  details,
+                  const PageHeader(
+                    title: 'Profil',
+                    subtitle: 'Informasi akun dan ringkasan mengajar Anda.',
+                  ),
+                  const SizedBox(height: 20),
+                  if (wide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 4, child: identity),
+                        const SizedBox(width: 20),
+                        Expanded(flex: 6, child: account),
+                      ],
+                    )
+                  else ...[
+                    identity,
+                    const SizedBox(height: 16),
+                    account,
+                  ],
+                  const SizedBox(height: 20),
+                  Center(
+                    child: Text('SIA · versi 1.0.0 (mode mock)',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant)),
+                  ),
                 ],
               ),
             ),
@@ -91,198 +96,152 @@ class ProfilePage extends ConsumerWidget {
   }
 }
 
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.user});
+/// Avatar, nama, NIP, badge, dan tiga angka ringkas.
+class _IdentityCard extends ConsumerWidget {
+  const _IdentityCard({required this.user});
   final AppUser user;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final fg = cs.onPrimary;
+    final classes = ref.watch(teachingClassesProvider).value;
+    final history = ref.watch(historyProvider).value;
+    final now = DateTime.now();
 
-    Widget badge(IconData icon, String text) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: fg.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: fg),
-          const SizedBox(width: 6),
-          Text(text,
-              style: tt.labelMedium
-                  ?.copyWith(color: fg, fontWeight: FontWeight.w600)),
-        ],
-      ),
-    );
+    final meetings = classes?.fold<int>(0, (s, k) => s + k.meetings.length);
+    final thisMonth = history
+        ?.where((e) =>
+    e.attendance.date.year == now.year &&
+        e.attendance.date.month == now.month)
+        .length;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            cs.primary,
-            Color.alphaBlend(Colors.black.withValues(alpha: 0.25), cs.primary),
-          ],
-        ),
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: fg.withValues(alpha: 0.5), width: 2),
-            ),
-            child: CircleAvatar(
-              radius: 40,
-              backgroundColor: cs.primaryContainer,
-              child: Text(
-                initialsOf(user.name),
-                style: tt.headlineSmall?.copyWith(
-                  color: cs.onPrimaryContainer,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            displayNameOf(user.name),
+    Widget stat(String label, int? n) => Expanded(
+      child: Column(children: [
+        Text(n == null ? '-' : '$n',
+            style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 2),
+        Text(label,
             textAlign: TextAlign.center,
-            style: tt.titleLarge?.copyWith(
-                color: fg, fontWeight: FontWeight.w700),
-          ),
-          if (user.nip != null) ...[
-            Text(
-              'NIP ${user.nip}',
-              textAlign: TextAlign.center,
-              style: tt.bodyMedium?.copyWith(
-                  color: fg.withValues(alpha: 0.9),
-                  fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 2),
-          ],
-          const SizedBox(height: 4),
-          Text(
-            user.email,
-            textAlign: TextAlign.center,
-            style: tt.bodyMedium?.copyWith(color: fg.withValues(alpha: 0.85)),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              badge(Icons.school_outlined, user.role.label),
-              badge(Icons.verified_outlined, 'Akun aktif'),
-            ],
-          ),
-        ],
-      ),
+            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+      ]),
     );
-  }
-}
 
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.user});
-  final AppUser user;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Section(
-      title: 'Informasi akun',
-      children: [
-        _InfoRow(
-          icon: Icons.badge_outlined,
-          label: 'Nama lengkap',
-          value: user.name,
-        ),
-        _InfoRow(
-          icon: Icons.mail_outline,
-          label: 'Email',
-          value: user.email,
-          copyable: true,
-        ),
-        _InfoRow(
-          icon: Icons.phone_outlined,
-          label: 'Nomor WhatsApp',
-          value: user.phone.isEmpty ? '-' : user.phone,
-          copyable: user.phone.isNotEmpty,
-        ),
-      ],
-    );
-  }
-}
-
-class _AppCard extends StatelessWidget {
-  const _AppCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return _Section(
-      title: 'Aplikasi',
-      children: const [
-        _InfoRow(
-          icon: Icons.info_outline,
-          label: 'Versi aplikasi',
-          value: '1.0.0 (mode mock)',
-        ),
-        _InfoRow(
-          icon: Icons.support_agent_outlined,
-          label: 'Bantuan',
-          value: 'Hubungi tata usaha sekolah',
-        ),
-      ],
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final tt = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title,
-                style: tt.labelLarge?.copyWith(
-                    color: cs.onSurfaceVariant, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) Divider(height: 1, color: cs.outlineVariant),
-              children[i],
-            ],
+        padding: const EdgeInsets.all(24),
+        child: Column(children: [
+          CircleAvatar(
+            radius: 40,
+            backgroundColor: cs.primaryContainer,
+            child: Text(initialsOf(user.name),
+                style: tt.headlineSmall?.copyWith(
+                    color: cs.onPrimaryContainer,
+                    fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(height: 14),
+          Text(displayNameOf(user.name),
+              textAlign: TextAlign.center,
+              style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          if (user.nip != null) ...[
+            const SizedBox(height: 2),
+            Text('NIP ${user.nip}',
+                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
           ],
-        ),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center,
+              children: [
+                _Pill(Icons.school_outlined, user.role.label, cs.primary),
+                const _Pill(Icons.verified_outlined, 'Akun aktif',
+                    Color(0xFF2E7D32)),
+              ]),
+          const SizedBox(height: 20),
+          const Divider(height: 1),
+          const SizedBox(height: 16),
+          Row(children: [
+            stat('Kelas', classes?.length),
+            stat('Jadwal / minggu', meetings),
+            stat('Absensi bulan ini', thisMonth),
+          ]),
+        ]),
       ),
     );
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.copyable = false,
-  });
+class _Pill extends StatelessWidget {
+  const _Pill(this.icon, this.text, this.color);
   final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 14, color: color),
+      const SizedBox(width: 6),
+      Text(text,
+          style: Theme.of(context)
+              .textTheme
+              .labelMedium
+              ?.copyWith(color: color, fontWeight: FontWeight.w600)),
+    ]),
+  );
+}
+
+/// Data akun sebagai daftar sederhana, diakhiri baris Keluar.
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({required this.user, required this.onLogout});
+  final AppUser user;
+  final VoidCallback onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
+    return Card(
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text('Informasi akun',
+                style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          ),
+        ),
+        _Row('Nama lengkap', user.name),
+        if (user.nip != null) _Row('NIP', user.nip!, copyable: true),
+        _Row('Email', user.email, copyable: true),
+        _Row('WhatsApp', user.phone.isEmpty ? '-' : user.phone,
+            copyable: user.phone.isNotEmpty),
+        _Row('Bantuan', 'Hubungi tata usaha sekolah'),
+        const Divider(height: 1),
+        InkWell(
+          onTap: onLogout,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Row(children: [
+              Icon(Icons.logout, size: 20, color: cs.error),
+              const SizedBox(width: 12),
+              Text('Keluar dari akun',
+                  style: tt.bodyLarge?.copyWith(
+                      color: cs.error, fontWeight: FontWeight.w600)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row(this.label, this.value, {this.copyable = false});
   final String label;
   final String value;
   final bool copyable;
@@ -292,66 +251,35 @@ class _InfoRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: cs.primaryContainer.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(10),
+    return Column(children: [
+      Divider(height: 1, color: cs.outlineVariant),
+      InkWell(
+        onTap: copyable
+            ? () async {
+          final m = ScaffoldMessenger.of(context);
+          await Clipboard.setData(ClipboardData(text: value));
+          m
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text('$label disalin.')));
+        }
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          child: Row(children: [
+            SizedBox(
+              width: 120,
+              child: Text(label,
+                  style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
             ),
-            child: Icon(icon, size: 20, color: cs.onPrimaryContainer),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label,
-                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
-                const SizedBox(height: 2),
-                Text(value,
-                    style: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-              ],
+            Expanded(
+              child: Text(value,
+                  style: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
             ),
-          ),
-          if (copyable)
-            IconButton(
-              tooltip: 'Salin',
-              icon: const Icon(Icons.copy_rounded, size: 18),
-              onPressed: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                await Clipboard.setData(ClipboardData(text: value));
-                messenger.showSnackBar(
-                  SnackBar(content: Text('$label disalin.')),
-                );
-              },
-            ),
-        ],
+            if (copyable)
+              Icon(Icons.copy_rounded, size: 16, color: cs.outline),
+          ]),
+        ),
       ),
-    );
-  }
-}
-
-class _LogoutButton extends StatelessWidget {
-  const _LogoutButton({required this.onPressed});
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return TextButton.icon(
-      style: TextButton.styleFrom(
-        foregroundColor: cs.error,
-        minimumSize: const Size.fromHeight(48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      onPressed: onPressed,
-      icon: const Icon(Icons.logout, size: 20),
-      label: const Text('Keluar dari akun'),
-    );
+    ]);
   }
 }

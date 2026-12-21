@@ -10,6 +10,7 @@ import 'package:sia_akademik/shared/models/enums.dart';
 import 'package:sia_akademik/shared/widgets/state_views.dart';
 import 'package:sia_akademik/features/admin/presentation/providers/schedule_admin_providers.dart';
 import 'package:sia_akademik/shared/widgets/adaptive_grid.dart';
+import 'package:sia_akademik/shared/widgets/interactive.dart';
 
 String _date(DateTime t) => DateFormat('d MMM y, HH:mm', 'id_ID').format(t);
 

@@ -10,6 +10,7 @@ import 'package:sia_akademik/features/auth/presentation/widgets/auth_scaffold.da
     show AuthErrorBanner;
 import 'package:sia_akademik/shared/widgets/state_views.dart';
 import 'package:sia_akademik/shared/widgets/adaptive_grid.dart';
+import 'package:sia_akademik/shared/widgets/interactive.dart';
 
 const _tabs = ['Siswa', 'Kelas', 'Mata Pelajaran'];
 

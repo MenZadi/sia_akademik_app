@@ -3,6 +3,7 @@ import 'package:sia_akademik/core/theme/app_colors.dart';
 import 'package:sia_akademik/features/attendance/domain/attendance_models.dart';
 import 'package:sia_akademik/shared/models/enums.dart';
 import 'package:sia_akademik/shared/widgets/status_chip.dart';
+import 'package:sia_akademik/shared/widgets/interactive.dart';
 
 class StudentTile extends StatelessWidget {
   const StudentTile({
@@ -30,7 +31,7 @@ class StudentTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${student.name}, ${status.label}. Ketuk untuk mengubah.',
-      child: Material(
+      child: AppCard(
         color: cs.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(

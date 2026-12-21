@@ -3,6 +3,7 @@ import 'package:sia_akademik/core/theme/app_colors.dart';
 import 'package:sia_akademik/core/utils/date_time_utils.dart';
 import 'package:sia_akademik/features/home/domain/teaching_session.dart';
 import 'package:sia_akademik/shared/models/enums.dart';
+import 'package:sia_akademik/shared/widgets/interactive.dart';
 
 class SessionCard extends StatelessWidget {
   const SessionCard({
@@ -169,50 +170,56 @@ class _CardBody extends StatelessWidget {
         : cs.surface;
     final titleColor = finished ? cs.onSurfaceVariant : cs.onSurface;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: bg,
+    return AppCard(
+      color: bg,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
+        side: BorderSide(
           color: ongoing ? cs.primary : cs.outlineVariant,
           width: ongoing ? 1.5 : 1,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: InkWell(
+        // Sesi yang belum mulai tidak bisa diabsen.
+        onTap: status == SessionStatus.upcoming ? null : onAttendance,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  session.subjectName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: tt.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700, color: titleColor),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      session.subjectName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: tt.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700, color: titleColor),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _StatusBadge(status),
+                ],
               ),
-              const SizedBox(width: 8),
-              _StatusBadge(status),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 14,
+                runSpacing: 4,
+                children: [
+                  _Meta(Icons.groups_outlined, session.className),
+                  if (session.room != null)
+                    _Meta(Icons.meeting_room_outlined, session.room!),
+                ],
+              ),
+              if (ongoing) ...[
+                const SizedBox(height: 12),
+                _Progress(session: session, now: now),
+              ],
+              ..._footer(context),
             ],
           ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 14,
-            runSpacing: 4,
-            children: [
-              _Meta(Icons.groups_outlined, session.className),
-              if (session.room != null)
-                _Meta(Icons.meeting_room_outlined, session.room!),
-            ],
-          ),
-          if (ongoing) ...[
-            const SizedBox(height: 12),
-            _Progress(session: session, now: now),
-          ],
-          ..._footer(context),
-        ],
+        ),
       ),
     );
   }

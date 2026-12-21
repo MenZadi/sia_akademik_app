@@ -10,6 +10,9 @@ import 'package:sia_akademik/features/attendance/domain/submitted_attendance.dar
 import 'package:sia_akademik/features/history/domain/history_models.dart';
 import 'package:sia_akademik/features/history/presentation/providers/history_providers.dart';
 import 'package:sia_akademik/shared/models/enums.dart';
+import 'package:sia_akademik/shared/widgets/adaptive_grid.dart';
+import 'package:sia_akademik/shared/widgets/interactive.dart';
+import 'package:sia_akademik/shared/widgets/page_header.dart';
 import 'package:sia_akademik/shared/widgets/state_views.dart';
 import 'package:sia_akademik/shared/widgets/status_chip.dart';
 
@@ -93,19 +96,14 @@ class HistoryPage extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(pad, 16, pad, 24),
               child: MaxWidthBox(
-                maxWidth: 860,
+                maxWidth: 1400,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Riwayat Absensi',
-                        style: tt.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Absensi hanya bisa diubah di hari yang sama. '
+                    const PageHeader(
+                      title: 'Riwayat Absensi',
+                      subtitle: 'Absensi hanya bisa diubah di hari yang sama. '
                           'Setelah itu, ajukan perubahan ke admin.',
-                      style: tt.bodyMedium
-                          ?.copyWith(color: cs.onSurfaceVariant),
                     ),
                     const SizedBox(height: 16),
                     Wrap(
@@ -115,7 +113,7 @@ class HistoryPage extends ConsumerWidget {
                       children: [
                         const _MonthStepper(),
                         SizedBox(
-                          width: 200,
+                          width: 220,
                           child: DropdownButtonFormField<String?>(
                             key: ValueKey('hcls-$cls'),
                             initialValue: cls,
@@ -139,8 +137,8 @@ class HistoryPage extends ConsumerWidget {
                     const SizedBox(height: 16),
                     history.when(
                       loading: () => const Column(children: [
-                        SkeletonBox(height: 120),
-                        SizedBox(height: 8),
+                        SkeletonBox(height: 110),
+                        SizedBox(height: 12),
                         SkeletonBox(height: 120),
                       ]),
                       error: (e, _) => ErrorState(
@@ -164,7 +162,19 @@ class HistoryPage extends ConsumerWidget {
                           );
                         }
 
-                        // Kelompokkan per tanggal (data sudah urut terbaru).
+                        final totalRecords = shown.fold<int>(
+                            0, (s, e) => s + e.attendance.records.length);
+                        final present = shown.fold<int>(
+                            0,
+                                (s, e) =>
+                            s +
+                                e.attendance.counts[AttendanceStatus.present]!);
+                        final rate = totalRecords == 0
+                            ? null
+                            : present / totalRecords * 100;
+                        final waiting =
+                            shown.where((e) => e.changeRequested).length;
+
                         final groups = <DateTime, List<HistoryEntry>>{};
                         for (final e in shown) {
                           final d = e.attendance.date;
@@ -175,12 +185,45 @@ class HistoryPage extends ConsumerWidget {
                         }
 
                         return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            MetricGrid(children: [
+                              MetricCard(
+                                icon: Icons.fact_check_outlined,
+                                color: const Color(0xFF3949AB),
+                                label: 'Sesi tercatat',
+                                value: '${shown.length}',
+                                sub: 'pada periode ini',
+                              ),
+                              MetricCard(
+                                icon: Icons.how_to_reg_outlined,
+                                color: const Color(0xFF2E7D32),
+                                label: 'Rata-rata hadir',
+                                value: rate == null
+                                    ? '–'
+                                    : '${rate.toStringAsFixed(1)}%',
+                                sub: 'dari seluruh siswa',
+                              ),
+                              MetricCard(
+                                icon: Icons.person_off_outlined,
+                                color: const Color(0xFFC62828),
+                                label: 'Tidak hadir',
+                                value: '${totalRecords - present}',
+                                sub: 'sakit, izin, alfa, terlambat',
+                              ),
+                              MetricCard(
+                                icon: Icons.hourglass_top_rounded,
+                                color: const Color(0xFFEF6C00),
+                                label: 'Menunggu admin',
+                                value: '$waiting',
+                                sub: 'permintaan perubahan',
+                              ),
+                            ]),
+                            const SizedBox(height: 12),
                             for (final g in groups.entries) ...[
                               Padding(
-                                padding: const EdgeInsets.only(
-                                    top: 8, bottom: 8),
+                                padding:
+                                const EdgeInsets.only(top: 12, bottom: 8),
                                 child: Text(
                                   isSameDay(g.key, now)
                                       ? '${formatLongDate(g.key)} · Hari ini'
@@ -190,20 +233,23 @@ class HistoryPage extends ConsumerWidget {
                                       fontWeight: FontWeight.w700),
                                 ),
                               ),
-                              for (final e in g.value)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: _HistoryCard(
-                                    entry: e,
-                                    now: now,
-                                    onOpen: () =>
-                                        _detail(context, e.attendance),
-                                    onEdit: () =>
-                                        _edit(context, ref, e.attendance),
-                                    onRequest: () =>
-                                        _request(context, ref, e.attendance),
-                                  ),
-                                ),
+                              AdaptiveGrid(
+                                spacing: 8,
+                                minColumnWidth: 520,
+                                children: [
+                                  for (final e in g.value)
+                                    _HistoryCard(
+                                      entry: e,
+                                      now: now,
+                                      onOpen: () =>
+                                          _detail(context, e.attendance),
+                                      onEdit: () =>
+                                          _edit(context, ref, e.attendance),
+                                      onRequest: () =>
+                                          _request(context, ref, e.attendance),
+                                    ),
+                                ],
+                              ),
                             ],
                           ],
                         );
@@ -290,8 +336,8 @@ class _HistoryCard extends StatelessWidget {
     final a = entry.attendance;
     final counts = a.counts;
     final editable = a.canTeacherEdit(now);
-
     final latest = entry.latest;
+
     final Widget footer;
     if (editable) {
       footer = Align(
@@ -334,10 +380,8 @@ class _HistoryCard extends StatelessWidget {
           if (latest?.status == ChangeRequestStatus.rejected)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                'Permintaan ditolak: ${latest?.response ?? '-'}',
-                style: tt.bodySmall?.copyWith(color: cs.error),
-              ),
+              child: Text('Permintaan ditolak: ${latest?.response ?? '-'}',
+                  style: tt.bodySmall?.copyWith(color: cs.error)),
             ),
           Row(children: [
             Icon(Icons.lock_outline, size: 16, color: cs.onSurfaceVariant),
@@ -358,8 +402,7 @@ class _HistoryCard extends StatelessWidget {
       );
     }
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return AppCard(
       child: InkWell(
         onTap: onOpen,
         child: Padding(
@@ -374,8 +417,8 @@ class _HistoryCard extends StatelessWidget {
                           ?.copyWith(fontWeight: FontWeight.w700)),
                 ),
                 Text('${fmtMin(a.startMin)}–${fmtMin(a.endMin)}',
-                    style: tt.bodySmall
-                        ?.copyWith(color: cs.onSurfaceVariant)),
+                    style:
+                    tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
               ]),
               const SizedBox(height: 10),
               Wrap(
@@ -418,8 +461,7 @@ class _DetailBody extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('${a.subjectName} · ${a.className}',
-                style:
-                tt.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
             Text(
                 '${formatLongDate(a.date)} · '
                     '${fmtMin(a.startMin)}–${fmtMin(a.endMin)}',
@@ -429,15 +471,14 @@ class _DetailBody extends StatelessWidget {
               Row(children: [
                 Icon(Icons.check_circle,
                     size: 18,
-                    color:
-                    attendanceTone(context, AttendanceStatus.present)),
+                    color: attendanceTone(context, AttendanceStatus.present)),
                 const SizedBox(width: 8),
                 Text('Semua ${a.students.length} siswa hadir.'),
               ])
             else ...[
               Text('Siswa tidak hadir atau terlambat',
-                  style: tt.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700)),
+                  style:
+                  tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               for (final r in exceptions)
                 Padding(
@@ -446,8 +487,7 @@ class _DetailBody extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        Expanded(
-                            child: Text(byId[r.studentId]?.name ?? '-')),
+                        Expanded(child: Text(byId[r.studentId]?.name ?? '-')),
                         AttendanceStatusChip(r.status),
                       ]),
                       if ((r.note ?? '').isNotEmpty)
@@ -458,8 +498,7 @@ class _DetailBody extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              Text(
-                  'Siswa lain (${a.students.length - exceptions.length}) hadir.',
+              Text('Siswa lain (${a.students.length - exceptions.length}) hadir.',
                   style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             ],
           ],
@@ -490,7 +529,8 @@ class _RequestDialogState extends State<_RequestDialog> {
   void _submit() {
     final t = _controller.text.trim();
     if (t.length < 10) {
-      setState(() => _error = 'Jelaskan perubahan yang diminta (min. 10 karakter)');
+      setState(() =>
+      _error = 'Jelaskan perubahan yang diminta (min. 10 karakter)');
       return;
     }
     Navigator.of(context).pop(t);
@@ -509,10 +549,12 @@ class _RequestDialogState extends State<_RequestDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${a.subjectName} · ${a.className}\n'
-                  '${formatLongDate(a.date)}',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600)),
+              Text(
+                  '${a.subjectName} · ${a.className}\n${formatLongDate(a.date)}',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               Text(
                 'Absensi ini sudah lewat harinya, jadi hanya admin yang dapat '

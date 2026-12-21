@@ -5,6 +5,9 @@ import 'package:sia_akademik/core/responsive/responsive_builder.dart';
 import 'package:sia_akademik/features/admin/domain/schedule_models.dart';
 import 'package:sia_akademik/features/classes/domain/class_models.dart';
 import 'package:sia_akademik/features/classes/presentation/providers/class_providers.dart';
+import 'package:sia_akademik/shared/widgets/adaptive_grid.dart';
+import 'package:sia_akademik/shared/widgets/interactive.dart';
+import 'package:sia_akademik/shared/widgets/page_header.dart';
 import 'package:sia_akademik/shared/widgets/state_views.dart';
 
 class ClassesPage extends ConsumerStatefulWidget {
@@ -17,116 +20,7 @@ class ClassesPage extends ConsumerStatefulWidget {
 class _ClassesPageState extends ConsumerState<ClassesPage> {
   String _query = '';
 
-  @override
-  Widget build(BuildContext context) {
-    final tt = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
-    final classes = ref.watch(teachingClassesProvider);
-    final today = DateTime.now().weekday;
-
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(builder: (context, c) {
-          final pad = c.maxWidth < Breakpoints.medium ? 16.0 : 24.0;
-          final cols = c.maxWidth >= Breakpoints.expanded
-              ? 3
-              : c.maxWidth >= Breakpoints.medium
-              ? 2
-              : 1;
-
-          return RefreshIndicator(
-            onRefresh: () => ref.refresh(teachingClassesProvider.future),
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(pad, 16, pad, 24),
-              child: MaxWidthBox(
-                maxWidth: 1120,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Kelas Saya',
-                        style: tt.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 4),
-                    Text('Kelas dan mata pelajaran yang Anda ampu.',
-                        style: tt.bodyMedium
-                            ?.copyWith(color: cs.onSurfaceVariant)),
-                    const SizedBox(height: 16),
-                    TextField(
-                      decoration: const InputDecoration(
-                        hintText: 'Cari kelas atau mata pelajaran',
-                        prefixIcon: Icon(Icons.search),
-                        isDense: true,
-                      ),
-                      onChanged: (v) => setState(() => _query = v),
-                    ),
-                    const SizedBox(height: 16),
-                    classes.when(
-                      loading: () => const Column(children: [
-                        SkeletonBox(height: 150),
-                        SizedBox(height: 12),
-                        SkeletonBox(height: 150),
-                      ]),
-                      error: (e, _) => ErrorState(
-                        message: 'Daftar kelas gagal dimuat.',
-                        onRetry: () => ref.invalidate(teachingClassesProvider),
-                      ),
-                      data: (all) {
-                        final q = _query.trim().toLowerCase();
-                        final list = all
-                            .where((k) =>
-                        q.isEmpty ||
-                            k.className.toLowerCase().contains(q) ||
-                            k.subjectName.toLowerCase().contains(q))
-                            .toList()
-                          ..sort((a, b) {
-                            final ta = a.hasMeetingOn(today) ? 0 : 1;
-                            final tb = b.hasMeetingOn(today) ? 0 : 1;
-                            return ta != tb
-                                ? ta.compareTo(tb)
-                                : a.className.compareTo(b.className);
-                          });
-
-                        if (all.isEmpty) {
-                          return const EmptyState(
-                            icon: Icons.class_outlined,
-                            title: 'Belum ada kelas',
-                            message:
-                            'Admin belum menetapkan jadwal mengajar untuk Anda.',
-                          );
-                        }
-                        if (list.isEmpty) {
-                          return const EmptyState(
-                            icon: Icons.search_off,
-                            title: 'Kelas tidak ditemukan',
-                          );
-                        }
-                        return _Grid(
-                          cols: cols,
-                          children: [
-                            for (final k in list)
-                              _ClassCard(
-                                item: k,
-                                today: today,
-                                onTap: () => _openStudents(context, k),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  void _openStudents(BuildContext context, TeachingClass k) {
-    final body = _StudentList(item: k);
+  void _openStudents(TeachingClass k) {
     if (context.isCompact) {
       showModalBottomSheet<void>(
         context: context,
@@ -146,41 +40,156 @@ class _ClassesPageState extends ConsumerState<ClassesPage> {
         builder: (_) => Dialog(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480, maxHeight: 640),
-            child: body,
+            child: _StudentList(item: k),
           ),
         ),
       );
     }
   }
-}
-
-/// Grid sederhana tanpa tinggi tetap: baris dibagi rata, tinggi mengikuti isi.
-class _Grid extends StatelessWidget {
-  const _Grid({required this.cols, required this.children});
-  final int cols;
-  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i += cols) {
-      final slice = children.skip(i).take(cols).toList();
-      rows.add(Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var j = 0; j < cols; j++) ...[
-                if (j > 0) const SizedBox(width: 12),
-                Expanded(child: j < slice.length ? slice[j] : const SizedBox()),
-              ],
-            ],
-          ),
-        ),
-      ));
-    }
-    return Column(children: rows);
+    final classes = ref.watch(teachingClassesProvider);
+    final today = DateTime.now().weekday;
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(builder: (context, c) {
+          final pad = c.maxWidth < Breakpoints.medium ? 16.0 : 24.0;
+
+          return RefreshIndicator(
+            onRefresh: () => ref.refresh(teachingClassesProvider.future),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(pad, 16, pad, 24),
+              child: MaxWidthBox(
+                maxWidth: 1400,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const PageHeader(
+                      title: 'Kelas Saya',
+                      subtitle: 'Kelas dan mata pelajaran yang Anda ampu.',
+                    ),
+                    const SizedBox(height: 16),
+                    classes.when(
+                      loading: () => const Column(children: [
+                        SkeletonBox(height: 110),
+                        SizedBox(height: 12),
+                        SkeletonBox(height: 150),
+                      ]),
+                      error: (e, _) => ErrorState(
+                        message: 'Daftar kelas gagal dimuat.',
+                        onRetry: () => ref.invalidate(teachingClassesProvider),
+                      ),
+                      data: (all) {
+                        if (all.isEmpty) {
+                          return const EmptyState(
+                            icon: Icons.class_outlined,
+                            title: 'Belum ada kelas',
+                            message:
+                            'Admin belum menetapkan jadwal mengajar untuk Anda.',
+                          );
+                        }
+                        final students =
+                        all.fold<int>(0, (s, k) => s + k.studentCount);
+                        final meetings =
+                        all.fold<int>(0, (s, k) => s + k.meetings.length);
+                        final todayCount =
+                            all.where((k) => k.hasMeetingOn(today)).length;
+
+                        final q = _query.trim().toLowerCase();
+                        final list = all
+                            .where((k) =>
+                        q.isEmpty ||
+                            k.className.toLowerCase().contains(q) ||
+                            k.subjectName.toLowerCase().contains(q))
+                            .toList()
+                          ..sort((a, b) {
+                            final ta = a.hasMeetingOn(today) ? 0 : 1;
+                            final tb = b.hasMeetingOn(today) ? 0 : 1;
+                            return ta != tb
+                                ? ta.compareTo(tb)
+                                : a.className.compareTo(b.className);
+                          });
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            MetricGrid(children: [
+                              MetricCard(
+                                icon: Icons.class_outlined,
+                                color: const Color(0xFF3949AB),
+                                label: 'Kelas diampu',
+                                value: '${all.length}',
+                                sub: 'kelas dan mapel',
+                              ),
+                              MetricCard(
+                                icon: Icons.groups_outlined,
+                                color: const Color(0xFF00897B),
+                                label: 'Total siswa',
+                                value: '$students',
+                                sub: 'di seluruh kelas',
+                              ),
+                              MetricCard(
+                                icon: Icons.event_repeat_outlined,
+                                color: const Color(0xFFEF6C00),
+                                label: 'Jadwal mingguan',
+                                value: '$meetings',
+                                sub: 'pertemuan per minggu',
+                              ),
+                              MetricCard(
+                                icon: Icons.today_outlined,
+                                color: const Color(0xFF2E7D32),
+                                label: 'Mengajar hari ini',
+                                value: '$todayCount',
+                                sub: 'kelas',
+                              ),
+                            ]),
+                            const SizedBox(height: 20),
+                            ConstrainedBox(
+                              constraints:
+                              const BoxConstraints(maxWidth: 480),
+                              child: TextField(
+                                decoration: const InputDecoration(
+                                  hintText: 'Cari kelas atau mata pelajaran',
+                                  prefixIcon: Icon(Icons.search),
+                                  isDense: true,
+                                ),
+                                onChanged: (v) => setState(() => _query = v),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            if (list.isEmpty)
+                              const EmptyState(
+                                icon: Icons.search_off,
+                                title: 'Kelas tidak ditemukan',
+                              )
+                            else
+                              AdaptiveGrid(
+                                minColumnWidth: 360,
+                                children: [
+                                  for (final k in list)
+                                    _ClassCard(
+                                      item: k,
+                                      today: today,
+                                      onTap: () => _openStudents(k),
+                                    ),
+                                ],
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
   }
 }
 
@@ -200,8 +209,7 @@ class _ClassCard extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final isToday = item.hasMeetingOn(today);
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return AppCard(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
@@ -212,22 +220,22 @@ class _ClassCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     color: cs.primaryContainer,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(Icons.groups_outlined,
                       color: cs.onPrimaryContainer),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,7 +262,7 @@ class _ClassCard extends StatelessWidget {
                             color: cs.onPrimary, fontWeight: FontWeight.w600)),
                   ),
               ]),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Row(children: [
                 Icon(Icons.people_outline,
                     size: 16, color: cs.onSurfaceVariant),
@@ -263,20 +271,19 @@ class _ClassCard extends StatelessWidget {
                     style:
                     tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
               ]),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               const Divider(height: 1),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               for (final m in item.meetings)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Row(children: [
                     SizedBox(
-                      width: 60,
+                      width: 64,
                       child: Text(
                         dayNames[m.day - 1],
                         style: tt.bodyMedium?.copyWith(
-                          fontWeight:
-                          m.day == today ? FontWeight.w700 : null,
+                          fontWeight: m.day == today ? FontWeight.w700 : null,
                           color: m.day == today ? cs.primary : null,
                         ),
                       ),
@@ -292,7 +299,7 @@ class _ClassCard extends StatelessWidget {
                     ),
                   ]),
                 ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerRight,
                 child: Text('Lihat siswa',
@@ -352,8 +359,8 @@ class _StudentList extends ConsumerWidget {
                 leading: SizedBox(
                   width: 28,
                   child: Text('${i + 1}',
-                      style: tt.bodySmall
-                          ?.copyWith(color: cs.onSurfaceVariant)),
+                      style:
+                      tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                 ),
                 title: Text(list[i].name),
                 subtitle: Text('NIS ${list[i].nis}'),
